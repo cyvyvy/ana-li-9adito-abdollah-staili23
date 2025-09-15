@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Prediction App — واجهة احترافية</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --muted:#94a3b8;
+      --accent:#06b6d4; /* teal */
+      --accent-2:#7c3aed; /* violet */
+      --glass: rgba(255,255,255,0.04);
+      --success:#10b981;
+      --danger:#ef4444;
+      --text:#e6eef8;
+      --table-head:#0b1220;
+      --mono: "SFMono-Regular", Menlo, Monaco, "Roboto Mono", "Courier New", monospace;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:linear-gradient(180deg,#021021 0%, rgba(2,8,23,1) 60%); color:var(--text); -webkit-font-smoothing:antialiased}
+    .container{max-width:1100px;margin:28px auto;padding:24px}
+    header{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:18px}
+    h1{font-size:20px;margin:0;letter-spacing:0.2px}
+    .subtitle{color:var(--muted);font-size:13px}
+    .grid{display:grid;grid-template-columns: 1fr 420px;gap:18px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:18px;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.7); border:1px solid rgba(255,255,255,0.03)}
+    label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+    input[type=text], input[type=date]{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text)}
+    .row{display:flex;gap:12px}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:600}
+    .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#02111a;box-shadow:0 6px 18px rgba(124,58,237,0.12)}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text)}
+    .meta{font-size:13px;color:var(--muted);margin-top:8px}
+    .table-wrap{margin-top:14px;overflow:auto;border-radius:10px}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:10px 12px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.03)}
+    th{background:var(--table-head);position:sticky;top:0;color:var(--muted);font-weight:700}
+    .big-pred{font-family:var(--mono);font-weight:700;background:linear-gradient(90deg,#0ea5a9,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:18px}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .code-panel{height:420px;overflow:auto;background:linear-gradient(180deg, rgba(0,0,0,0.25), rgba(255,255,255,0.01));padding:12px;border-radius:8px;font-size:12px;color:#cfe9ff;white-space:pre; font-family:var(--mono)}
+    .small{font-size:12px;color:var(--muted)}
+    .actions{display:flex;gap:8px}
+    .topline{display:flex;gap:12px;align-items:center}
+    .pill{background:var(--glass);padding:6px 10px;border-radius:999px;font-size:12px;color:var(--muted)}
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+    @media (max-width:980px){
+      .grid{grid-template-columns:1fr; padding-bottom:30px}
+      .code-panel{height:260px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>⚽ Prediction App — واجهة احترافية</h1>
+        <div class="subtitle">واجهة ويب تفاعلية تحاكي بدقّة منطق السكربت الأصلي (الـ Python) — الكود الأصلي محفوظ هنا كما هو.</div>
+      </div>
+      <div class="topline">
+        <div class="pill">محلي — يعمل بدون خادم</div>
+        <div class="pill">سجل محلي + تنزيل CSV</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- اليسار: الواجهة -->
+      <div>
+        <div class="card">
+          <label for="matchId">Match ID</label>
+          <input id="matchId" type="text" placeholder="أدخل Match ID (مثال: Match1)" />
+          <div style="height:10px"></div>
+          <label for="matchDate">Match Date</label>
+          <input id="matchDate" type="text" placeholder="مثال: 2025-09-20" />
+          <div class="controls">
+            <button id="runBtn" class="btn btn-primary">تشغيل & حساب التوقع</button>
+            <button id="saveBtn" class="btn btn-ghost">حفظ للسجل (محلي)</button>
+            <button id="downloadBtn" class="btn btn-ghost">تحميل سجل CSV</button>
+            <button id="clearBtn" class="btn btn-ghost">مسح السجل</button>
+          </div>
+          <div class="meta">الحقول الافتراضية: إن لم يُدخل المستخدم قيمة، يتم وضع <code>Match1</code> أو <code>1970-01-01</code> كما في السكربت الأصلي.</div>
+
+          <div class="table-wrap" style="margin-top:14px">
+            <table id="resultTable" aria-live="polite">
+              <thead>
+                <tr><th>Field</th><th>Value</th></tr>
+              </thead>
+              <tbody>
+                <!-- rows injected -->
+              </tbody>
+            </table>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+            <div>
+              <div class="small">Selected Prediction:</div>
+              <div class="big-pred" id="bigPrediction">—</div>
+            </div>
+            <div style="text-align:right">
+              <div class="small">Timestamp</div>
+              <div id="ts" class="small">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- سجل التوقعات -->
+        <div class="card" style="margin-top:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>سجل التوقعات (محلي)</strong>
+            <div class="small">يحفظ في LocalStorage: <code>prediction_history_v1</code></div>
+          </div>
+          <div style="margin-top:10px;max-height:260px;overflow:auto">
+            <table id="historyTable">
+              <thead><tr><th>Match ID</th><th>Date</th><th>Selected</th><th>Prediction</th><th>Timestamp</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- اليمين: كود البايثون الأصلي -->
+      <aside>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>الكود الأصلي (Python) — محفوظ كما هو</strong>
+            <div class="small">انسخه أو احفظه</div>
+          </div>
+          <div class="code-panel" id="pycode">
+# (أدرجت النسخة الأصلية من سكربت البايثون كما أعطيت)
+import pandas as pd
+from datetime import datetime
+from rich.console import Console
+from rich.table import Table
+import os
+
+console = Console()
+
+# ✅ لائحة 42 توقع
+predictions = {
+    1: "MMT", 2: "2//1", 3: "2MT", 4: "1FT", 5: "1//0",
+    6: "XH", 7: "0//0", 8: "01/2", 9: "2//2", 10: "P2.5",
+    11: "PRO E1", 12: "XFT", 13: "M1.5", 14: "P1.5", 15: "X/P",
+    16: "1/M", 17: "P4", 18: "2/P", 19: "1//2", 20: "2/M",
+    21: "M3.5", 22: "PRO E2", 23: "X/M", 24: "0-1 B", 25: "1H",
+    26: "PMT", 27: "XMT", 28: "2FT", 29: "bb", 30: "0//1",
+    31: "2-3 BUT", 32: "1/P", 33: "DC 1X", 34: "2/1", 35: "+4B",
+    36: "AB", 37: "1//1", 38: "M2.5", 39: "DC 12", 40: "2H",
+    41: "DC X2", 42: "1MT/P.05"
+}
+
+df = pd.DataFrame(list(predictions.items()), columns=["Code", "Prediction"])
+
+# ---------- مدخلات ----------
+match_id = input("Enter Match ID: ").strip()
+match_date = input("Enter Match Date (e.g. 2025-09-20): ").strip()
+
+# ضمان قيم افتراضية إذا خلى المستخدم الحقول فارغة
+if not match_id:
+    match_id = "Match1"
+if not match_date:
+    match_date = "1970-01-01"
+
+# ---------- دوال تحويل (بدل الـ hash) ----------
+def sum_digits(text: str) -> int:
+    """مجموع الأرقام اللي فالنص"""
+    return sum(int(ch) for ch in text if ch.isdigit())
+
+def sum_ascii(text: str) -> int:
+    """مجموع أكواد ASCII ديال كل حرف"""
+    return sum(ord(ch) for ch in text)
+
+def rolling_polynomial(text: str, base: int = 131, mod: int = 2**61-1) -> int:
+    """
+    دالة رولينغ بولينومية بسيطة: (acc * base + ord(ch)) mod large_prime
+    كتنتج توزيع مزيان وكتقاوم الاصطدامات البسيطة بلا استعمال SHA.
+    """
+    acc = 0
+    for ch in text:
+        acc = (acc * base + ord(ch)) % mod
+    return acc
+
+def char_profile_value(text: str) -> int:
+    """
+    قيمة مبنية على طول النص، عدد الحروف المتحركة، وعدد الحروف.
+    هادي طريقة 'دلالية' باش نفرّق بين IDs شبه متشابهين.
+    """
+    vowels = set("aeiouAEIOUاأإآىيوه")  # شامل للإنجليزية والعربية باش يكون عام
+    num_vowels = sum(1 for ch in text if ch in vowels)
+    length = len(text)
+    num_digits = sum(1 for ch in text if ch.isdigit())
+    # تركيبة رقمية: طول * 100 + حروف متحركة * 10 + أرقام
+    return length * 100 + num_vowels * 10 + num_digits
+
+# ---------- حساب المؤشرات (بدل hashes) ----------
+# 1) مبني على مجموع أرقام الـ match_id
+index1 = (sum_digits(match_id) % 42) + 1
+
+# 2) مبني على مجموع أكواد ASCII لتاريخ المباراة
+index2 = (sum_ascii(match_date) % 42) + 1
+
+# 3) رولينغ بولينومي للـ match_id + date (قوي وموثوق بدون SHA)
+roll = rolling_polynomial(match_id + "|" + match_date)
+index3 = (roll % 42) + 1
+
+# 4) reverse من index3 (نوع من التنويع المتماثل)
+index4 = 43 - index3
+
+# 5) قيمة بروفايل النص (الطول + الحروف المتحركة + الأرقام) مبنية على match_id
+index5 = (char_profile_value(match_id) % 42) + 1
+
+# 6) Mix Voting (الأكثر تكرار بين الخمسة)
+candidates = [index1, index2, index3, index4, index5]
+# لو كان كلهم مختلفين ناخدو مؤشر من التركيبة (deterministic): مجموعهم mod 42
+if len(set(candidates)) == len(candidates):
+    index6 = (sum(candidates) % 42) + 1
+else:
+    # وإلا ناخدو الأكثر تكرار
+    index6 = max(set(candidates), key=candidates.count)
+
+# ---------- اختيار النتيجة النهائية ----------
+final_index = index6
+final_prediction = df.loc[df["Code"] == final_index, "Prediction"].values[0]
+
+# ---------- عرض النتيجة ----------
+table = Table(title="⚽ Final Match Prediction (No SHA)", style="bold green")
+table.add_column("Field", style="cyan", justify="right")
+table.add_column("Value", style="magenta")
+
+table.add_row("Match ID", match_id)
+table.add_row("Match Date", match_date)
+table.add_row("Index SumDigits(ID)", str(index1))
+table.add_row("Index SumASCII(Date)", str(index2))
+table.add_row("Index RollingPoly(ID|Date)", str(index3))
+table.add_row("Index Reverse", str(index4))
+table.add_row("Index CharProfile(ID)", str(index5))
+table.add_row("Candidates", str(candidates))
+table.add_row("Selected Code", str(final_index))
+table.add_row("Final Prediction", final_prediction)
+table.add_row("Timestamp", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+
+console.print(table)
+
+# ---------- حفظ التاريخ فـ CSV ----------
+history_file = "predictions_history.csv"
+entry = {
+    "Match ID": match_id,
+    "Match Date": match_date,
+    "Index1_sumDigits": index1,
+    "Index2_sumASCII": index2,
+    "Index3_rolling": index3,
+    "Index4_reverse": index4,
+    "Index5_profile": index5,
+    "SelectedIndex": final_index,
+    "Prediction": final_prediction,
+    "Timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+}
+
+# Append بلا ما نقرؤو الملف كامل
+row_df = pd.DataFrame([entry])
+if os.path.exists(history_file):
+    row_df.to_csv(history_file, mode="a", header=False, index=False)
+else:
+    row_df.to_csv(history_file, index=False)
+
+console.print(f"\n💾 Saved to [green]{history_file}[/green]\n")
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:8px;justify-content:space-between;align-items:center">
+            <div class="small">الكود أعلاه لم يتغير — هو للعرض والنسخ فقط.</div>
+            <div style="display:flex;gap:8px">
+              <button id="copyPy" class="btn btn-ghost small">نسخ الكود</button>
+              <button id="downloadPy" class="btn btn-primary small">تحميل كـ .py</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>صنعت لك صفحة تفاعلية تحترم الكود الأصلي. افتح الملف في متصفحك المحلي، جرب مداخل مختلفة، وحمل سجل التوقعات.</footer>
+  </div>
+
+  <script>
+    /*****************************************************************
+     * JS implementation that mirrors the original Python logic.
+     * Uses BigInt for large rolling polynomial modulo (2**61 - 1).
+     *****************************************************************/
+    const predictions = {
+      1: "MMT", 2: "2//1", 3: "2MT", 4: "1FT", 5: "1//0",
+      6: "XH", 7: "0//0", 8: "01/2", 9: "2//2", 10: "P2.5",
+      11: "PRO E1", 12: "XFT", 13: "M1.5", 14: "P1.5", 15: "X/P",
+      16: "1/M", 17: "P4", 18: "2/P", 19: "1//2", 20: "2/M",
+      21: "M3.5", 22: "PRO E2", 23: "X/M", 24: "0-1 B", 25: "1H",
+      26: "PMT", 27: "XMT", 28: "2FT", 29: "bb", 30: "0//1",
+      31: "2-3 BUT", 32: "1/P", 33: "DC 1X", 34: "2/1", 35: "+4B",
+      36: "AB", 37: "1//1", 38: "M2.5", 39: "DC 12", 40: "2H",
+      41: "DC X2", 42: "1MT/P.05"
+    };
+
+    // helper functions
+    function sum_digits(text){
+      let s=0;
+      for(const ch of text){
+        if(/\d/.test(ch)) s += Number(ch);
+      }
+      return s;
+    }
+    function sum_ascii(text){
+      let s=0;
+      for(const ch of text){
+        s += ch.codePointAt(0);
+      }
+      return s;
+    }
+    // rolling polynomial using BigInt mod 2**61 - 1
+    function rolling_polynomial(text, base=131n){
+      const MOD = (2n ** 61n) - 1n;
+      let acc = 0n;
+      for(const ch of text){
+        const code = BigInt(ch.codePointAt(0));
+        acc = (acc * base + code) % MOD;
+      }
+      return acc; // BigInt
+    }
+    function char_profile_value(text){
+      const vowels = new Set(Array.from("aeiouAEIOUاأإآىيوه"));
+      let num_vowels = 0, num_digits=0;
+      for(const ch of text){
+        if(vowels.has(ch)) num_vowels++;
+        if(/\d/.test(ch)) num_digits++;
+      }
+      const length = text.length;
+      return length * 100 + num_vowels * 10 + num_digits;
+    }
+
+    // DOM
+    const runBtn = document.getElementById('runBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const matchIdEl = document.getElementById('matchId');
+    const matchDateEl = document.getElementById('matchDate');
+    const resultTableBody = document.querySelector('#resultTable tbody');
+    const bigPrediction = document.getElementById('bigPrediction');
+    const tsEl = document.getElementById('ts');
+    const historyKey = 'prediction_history_v1';
+    const historyTbody = document.querySelector('#historyTable tbody');
+
+    // load history
+    function loadHistory(){
+      historyTbody.innerHTML = '';
+      const raw = localStorage.getItem(historyKey);
+      if(!raw) return;
+      const arr = JSON.parse(raw);
+      arr.slice().reverse().forEach(e => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${escapeHtml(e['Match ID'])}</td><td>${escapeHtml(e['Match Date'])}</td><td>${e.SelectedIndex}</td><td>${escapeHtml(e.Prediction)}</td><td>${escapeHtml(e.Timestamp)}</td>`;
+        historyTbody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(s){ return (s+'').replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]); }
+
+    function computePrediction(match_id_input, match_date_input){
+      // defaults same as original
+      let match_id = (match_id_input||'').trim();
+      let match_date = (match_date_input||'').trim();
+      if(!match_id) match_id = 'Match1';
+      if(!match_date) match_date = '1970-01-01';
+
+      const index1 = (sum_digits(match_id) % 42) + 1;
+      const index2 = (sum_ascii(match_date) % 42) + 1;
+      const roll = rolling_polynomial(match_id + '|' + match_date);
+      const index3 = Number( (roll % 42n) ) + 1;
+      const index4 = 43 - index3;
+      const index5 = (char_profile_value(match_id) % 42) + 1;
+      const candidates = [index1, index2, index3, index4, index5];
+
+      let index6;
+      const uniq = new Set(candidates);
+      if(uniq.size === candidates.length){
+        const s = candidates.reduce((a,b)=>a+b,0);
+        index6 = (s % 42) + 1;
+      } else {
+        // most frequent (tie-break by smallest index to keep deterministic)
+        const counts = {};
+        candidates.forEach(x=> counts[x]=(counts[x]||0)+1);
+        let maxc = -1, maxi = null;
+        Object.keys(counts).forEach(k=>{
+          const num = counts[k];
+          const ki = Number(k);
+          if(num>maxc || (num===maxc && ki < maxi)){
+            maxc = num; maxi = ki;
+          }
+        });
+        index6 = maxi;
+      }
+
+      const final_index = index6;
+      const final_prediction = predictions[final_index] || '—';
+
+      const timestamp = new Date().toISOString().slice(0,19).replace('T',' ');
+
+      const result = {
+        "Match ID": match_id,
+        "Match Date": match_date,
+        "Index1_sumDigits": index1,
+        "Index2_sumASCII": index2,
+        "Index3_rolling": index3,
+        "Index4_reverse": index4,
+        "Index5_profile": index5,
+        "Candidates": candidates,
+        "SelectedIndex": final_index,
+        "Prediction": final_prediction,
+        "Timestamp": timestamp
+      };
+      return result;
+    }
+
+    function showResult(res){
+      resultTableBody.innerHTML = '';
+      const rows = [
+        ['Match ID', res['Match ID']],
+        ['Match Date', res['Match Date']],
+        ['Index SumDigits(ID)', res.Index1_sumDigits],
+        ['Index SumASCII(Date)', res.Index2_sumASCII],
+        ['Index RollingPoly(ID|Date)', res.Index3_rolling],
+        ['Index Reverse', res.Index4_reverse],
+        ['Index CharProfile(ID)', res.Index5_profile],
+        ['Candidates', JSON.stringify(res.Candidates)],
+        ['Selected Code', res.SelectedIndex],
+        ['Final Prediction', res.Prediction],
+        ['Timestamp', res.Timestamp]
+      ];
+      rows.forEach(r=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${r[0]}</td><td>${escapeHtml(String(r[1]))}</td>`;
+        resultTableBody.appendChild(tr);
+      });
+      bigPrediction.textContent = res.Prediction;
+      tsEl.textContent = res.Timestamp;
+    }
+
+    // save to local history
+    function saveToHistory(entry){
+      const raw = localStorage.getItem(historyKey);
+      const arr = raw ? JSON.parse(raw) : [];
+      arr.push(entry);
+      localStorage.setItem(historyKey, JSON.stringify(arr));
+      loadHistory();
+    }
+
+    // download CSV from history
+    function downloadCSV(){
+      const raw = localStorage.getItem(historyKey);
+      const arr = raw ? JSON.parse(raw) : [];
+      if(arr.length===0){ alert('السجل فارغ.'); return; }
+      const headers = Object.keys(arr[0]);
+      const csv = [headers.join(',')].concat(arr.map(row => headers.map(h=>{
+        const v = row[h]===undefined ? '' : String(row[h]).replace(/"/g,'""');
+        return `"${v}"`;
+      }).join(','))).join('\n');
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'predictions_history.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // events
+    runBtn.addEventListener('click', ()=>{
+      const res = computePrediction(matchIdEl.value, matchDateEl.value);
+      showResult(res);
+    });
+    saveBtn.addEventListener('click', ()=>{
+      const res = computePrediction(matchIdEl.value, matchDateEl.value);
+      saveToHistory({
+        'Match ID': res['Match ID'],
+        'Match Date': res['Match Date'],
+        'Index1_sumDigits': res.Index1_sumDigits,
+        'Index2_sumASCII': res.Index2_sumASCII,
+        'Index3_rolling': res.Index3_rolling,
+        'Index4_reverse': res.Index4_reverse,
+        'Index5_profile': res.Index5_profile,
+        'SelectedIndex': res.SelectedIndex,
+        'Prediction': res.Prediction,
+        'Timestamp': res.Timestamp
+      });
+      alert('تم الحفظ في السجل المحلي.');
+    });
+    downloadBtn.addEventListener('click', downloadCSV);
+    clearBtn.addEventListener('click', ()=>{
+      if(confirm('هل أنت متأكد أنك تريد مسح السجل المحلي؟')) {
+        localStorage.removeItem(historyKey);
+        loadHistory();
+      }
+    });
+
+    // code copy & download
+    document.getElementById('copyPy').addEventListener('click', ()=>{
+      const code = document.getElementById('pycode').innerText;
+      navigator.clipboard.writeText(code).then(()=> alert('نسخ الكود إلى الحافظة.'));
+    });
+    document.getElementById('downloadPy').addEventListener('click', ()=>{
+      const code = document.getElementById('pycode').innerText;
+      const blob = new Blob([code], {type:'text/x-python'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'original_script.py'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // init
+    loadHistory();
+    // prefill date example
+    matchDateEl.value = '';
+  </script>
+</body>
+</html>
